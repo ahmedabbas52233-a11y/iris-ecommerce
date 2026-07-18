@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: iris_store_test
+          POSTGRES_USER: iris_app
+          POSTGRES_PASSWORD: devpass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U iris_app -d iris_store_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm install
+
+      - run: npm run lint
+
+      - name: Apply schema to test database
+        run: psql -h localhost -U iris_app -d iris_store_test -f schema.sql
+        env:
+          PGPASSWORD: devpass
+
+      - name: Run tests
+        run: npm test
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGDATABASE: iris_store_test
+          PGUSER: iris_app
+          PGPASSWORD: devpass
+          JWT_SECRET: ci_test_secret_1234567890_not_for_production
+          NODE_ENV: test
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm install
+      - run: npm run lint
+      - run: npm run build

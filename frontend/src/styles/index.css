@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #fbf7f2;
+  color: #2a1f1d;
+}
+
+/* Signature element: a woven/thread-motif divider, standing in for the
+   embroidery stitching this category of brand is built on, without
+   reproducing any brand's actual artwork. Used sparingly between sections. */
+.thread-divider {
+  height: 1px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #b08d57 0px,
+    #b08d57 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid #7a2e2e;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
