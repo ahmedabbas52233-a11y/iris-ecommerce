@@ -35,7 +35,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-ivory/15 py-5 text-center text-xs text-ivory/60">
-        © {new Date().getFullYear()} IRIS. Built as a portfolio/assignment project.
+        © {new Date().getFullYear()} IRIS. A personal full-stack project.
       </div>
     </footer>
   );

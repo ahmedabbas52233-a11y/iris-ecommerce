@@ -52,7 +52,7 @@ export const POLICIES = {
   privacy: {
     title: 'Privacy Policy',
     body: [
-      "This is a portfolio/assignment project, not a live business, and no real customer data is collected, sold, or shared with third parties by this codebase.",
+      "This is a personal project, not a live business, and no real customer data is collected, sold, or shared with third parties by this codebase.",
       "In a production version of a store like this, this page would cover: what account and order data is stored (name, email, phone, shipping address), why (fulfilling orders, account login), how long it's kept, and how someone can request it be deleted. That's genuinely what belongs here — this note is standing in for that until there's a real data-handling policy to describe.",
     ],
   },
@@ -68,7 +68,7 @@ export const POLICIES = {
     body: [
       "By placing an order, you're agreeing to pay the total shown at checkout (subtotal plus any shipping charge), which is calculated from the current listed price of each item at the time of purchase — not a price that can be edited by the customer.",
       "IRIS reserves the right to cancel an order if an item goes out of stock between when it was added to cart and when checkout is completed; in that case, the checkout attempt itself is rejected before any charge would occur (see the Shipping Policy for how stock and pricing are handled).",
-      "This project is a coding portfolio piece. It is not a real merchant, and no real transactions occur through it.",
+      "This is a personal project. It is not a real merchant, and no real transactions occur through it.",
     ],
   },
 };

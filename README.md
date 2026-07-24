@@ -1,37 +1,96 @@
-# IRIS — a lawn/ready-to-wear storefront (assignment build)
+# IRIS
 
 [![CI](https://github.com/YOUR_USERNAME/iris-store/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/iris-store/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![Node](https://img.shields.io/badge/node-20.x-339933?logo=node.js&logoColor=white)](#tech-stack)
+[![React](https://img.shields.io/badge/react-18.x-61DAFB?logo=react&logoColor=white)](#tech-stack)
+[![PostgreSQL](https://img.shields.io/badge/postgresql-16-4169E1?logo=postgresql&logoColor=white)](#tech-stack)
 
-A full-stack e-commerce clone in the spirit of a Pakistani lawn/RTW fashion
-store — announcement bar, category navigation, hero banners, product
-listing/detail, search, cart, checkout, and an admin panel — built as an
-original project (own brand name, copy, and placeholder imagery), not a
-copy of any real company's site or assets.
+A full-stack e-commerce storefront — the kind of site a lawn/ready-to-wear
+fashion brand would run — built end to end by me: schema design, API,
+transactional checkout logic, admin panel, and the frontend. Own brand
+("IRIS"), own copy, own product photography stand-ins. I built this to go
+deep on one specific thing that's easy to wave your hands at in a tutorial
+and easy to get subtly wrong in practice: **what actually happens, at the
+database level, when two people try to buy the last unit of something at
+the same time.**
 
-**Stack:** React (Vite) + Node/Express + PostgreSQL. No ORM — plain
-parameterized SQL via `pg`, so every query is visible and auditable.
+Everything described in this README was actually run — the 25 backend
+tests pass against a live Postgres instance, both `npm run lint` commands
+are clean, and the frontend builds. Where something *wasn't* verified (the
+Docker setup — see below), I say so directly instead of implying it was.
 
-## Quickest way to run it: Docker
+---
 
-```bash
-docker compose up --build
-```
+## Table of contents
 
-This brings up Postgres, runs migrations and the seed script automatically
-on the backend container's first boot, and serves the frontend on
-**http://localhost:5173** (backend API on **http://localhost:4000**).
-Seeded admin login: `admin@iris.test` / `Admin1234!`.
+- [Why this project exists](#why-this-project-exists)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Architecture & design decisions](#architecture--design-decisions)
+- [Getting started](#getting-started)
+  - [Option A: Docker](#option-a-docker)
+  - [Option B: manual setup](#option-b-manual-setup)
+- [API reference](#api-reference)
+- [Testing](#testing)
+- [Project structure](#project-structure)
+- [What's deliberately not built](#whats-deliberately-not-built)
+- [Bugs I hit while building this](#bugs-i-hit-while-building-this-and-what-they-taught-me)
+- [Roadmap](#roadmap)
+- [License](#license)
 
-> **Honest caveat:** the Docker/Compose setup was written and reviewed
-> carefully (multi-stage builds, healthchecks, a migration entrypoint that's
-> safe to re-run) but this environment couldn't actually pull Docker images
-> or run `docker compose` to verify it end-to-end. Everything else in this
-> README — the backend, the tests, the frontend build — genuinely was run
-> and its output is what's described below. Treat the Docker layer as
-> reviewed-but-unverified until you've run it once yourself.
+---
 
-## Why it's built this way (things a reviewer will likely ask about)
+## Why this project exists
+
+Most CRUD-app tutorials stop at "add to cart" and "place order" without
+ever asking what happens when the numbers don't line up — when stock runs
+out mid-checkout, when a client tries to submit its own price, when an
+order needs to move through a real lifecycle instead of just `true`/`false`.
+Those are the parts of an e-commerce backend that actually matter and
+actually break in production, so those are the parts I spent the most time
+on here. The frontend exists to give that backend a real UI to sit behind,
+not the other way around.
+
+## Features
+
+**Storefront**
+- Category browsing (Unstitched / Stitched / Ready to Wear / Essentials) with price-range filtering and pagination
+- Full-text-ish product search (`ILIKE`, case-insensitive) with its own results page
+- Product detail with size selection, per-size stock awareness ("only 3 left"), and out-of-stock sizes visibly disabled
+- Server-side cart tied to a real account, not `localStorage` — refresh, log in on another device, it's still there
+- Checkout with shipping-address capture, free-shipping threshold, and a real order confirmation page
+- Order history on the account page
+
+**Admin**
+- Dashboard: total orders, revenue, pending-order count, low-stock report
+- Product management: create products with multiple size/stock variants and images, edit stock per size inline
+- Order management: move orders through their lifecycle (`pending → processing → shipped → delivered`, or `→ cancelled`), with illegal transitions rejected server-side
+
+**Cutting across both**
+- JWT auth with role-based access (customer/admin)
+- Toast notifications, mobile-responsive nav with a working hamburger menu and search, skeleton loaders, an error boundary
+- Auto-logout with an explanation if your token expires mid-session, instead of a silently broken UI
+- Rate limiting (tighter on auth endpoints specifically, to blunt credential-stuffing)
+- Security headers via Helmet, gzip compression, structured request logging
+
+## Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Frontend | React 18 + Vite + React Router + Tailwind | Fast dev loop, no framework magic hiding what the code does |
+| Backend | Node.js + Express | Plain, explicit, easy to reason about at 2am when something's on fire |
+| Database | PostgreSQL | Real constraints (FKs, `CHECK`, row locking) that a schemaless DB won't give you for free |
+| DB access | `pg` (no ORM) | Every query is SQL you can read and `EXPLAIN`, not a generated black box |
+| Auth | JWT + bcrypt | Stateless, simple to reason about for a project this size |
+| Testing | Node's built-in `node:test` + `supertest` | Zero extra test-framework dependency; it's already in the runtime |
+| Containerization | Docker + Docker Compose | One-command spin-up of the full stack |
+| CI | GitHub Actions | Lint + test on every push, against a real Postgres service container |
+
+## Architecture & design decisions
+
+These are the parts of this codebase I'd actually want to talk through in
+an interview, because they're decisions, not defaults:
 
 - **Stock lives on the variant, not the product.** "In stock" is a
   per-size fact. `product_variants.stock_quantity` is the single source of
@@ -44,8 +103,8 @@ Seeded admin login: `admin@iris.test` / `Admin1234!`.
   succeeds and stock never goes negative.
 - **Order totals are computed server-side from the database, never from
   the client.** The client sends variant IDs and quantities; it never sends
-  a price. `checkout.test.js` includes a test that submits a fake
-  `priceCents` in the checkout payload and confirms it's silently ignored.
+  a price. One test submits a fake `priceCents` in the checkout payload and
+  confirms it's silently ignored.
 - **Order items are a price/name snapshot**, deliberately not a foreign key
   to `products`. A product's price changing next season must not rewrite
   history for orders already placed.
@@ -73,24 +132,119 @@ Seeded admin login: `admin@iris.test` / `Admin1234!`.
   the UI stuck showing a "logged in" state against a server that's already
   rejecting it.
 
-## What's deliberately out of scope
+## Getting started
 
-- No payment gateway — checkout is "cash on delivery," there's no Stripe/
-  card flow. Adding one is a real project on its own; wiring up a fake one
-  would be exactly the kind of hollow code this build is trying to avoid.
-- No guest cart / cart merge-on-login — cart is server-side and requires an
-  account. Worth mentioning if asked, since most real stores do support
-  guest carts.
-- No image upload — product images are stored as URLs (seed data uses
-  `picsum.photos` placeholders). A real store would need S3/Cloudinary-style
-  upload handling.
-- No email sending (order confirmations, password reset).
-- Admin product listing reuses the public listing endpoint, so it only
-  shows active products — there's no "view deactivated products" screen.
-- No server-side rendering, so the static content pages
-  (`/pages/:slug`, `/policies/:slug`) get their `<title>` set client-side
-  via `usePageTitle` — fine for this project, not something you'd ship for
-  a page that needs to rank in search.
+### Option A: Docker
+
+```bash
+docker compose up --build
+```
+
+This brings up Postgres, runs migrations and the seed script automatically
+on the backend container's first boot, and serves the frontend on
+**http://localhost:5173** (backend API on **http://localhost:4000**).
+Seeded admin login: `admin@iris.test` / `Admin1234!`.
+
+> **Honest caveat:** the Docker/Compose setup was written and reviewed
+> carefully (multi-stage builds, healthchecks, a migration entrypoint that's
+> safe to re-run) but I wasn't able to actually pull Docker images or run
+> `docker compose` in the environment I built this in, so I couldn't verify
+> it end-to-end myself. Everything else in this README — the backend, the
+> tests, the frontend build — genuinely was run. Treat the Docker layer as
+> reviewed-but-unverified until you've run it once yourself, and open an
+> issue if something's off.
+
+### Option B: manual setup
+
+**1. Database**
+
+```bash
+sudo -u postgres psql -c "CREATE USER iris_app WITH PASSWORD 'devpass';"
+sudo -u postgres psql -c "CREATE DATABASE iris_store OWNER iris_app;"
+cd backend
+cp .env.example .env    # edit PGPASSWORD / JWT_SECRET to match what you just created
+npm install
+npm run migrate           # applies schema.sql
+```
+
+**2. Backend**
+
+```bash
+npm run seed               # creates categories, 5 sample products, and an admin user
+npm run dev                 # http://localhost:4000
+```
+
+Seeded admin login: `admin@iris.test` / `Admin1234!`
+
+**3. Frontend**
+
+```bash
+cd frontend
+npm install
+npm run dev                 # http://localhost:5173
+```
+
+If your backend isn't on `http://localhost:4000`, set `VITE_API_URL` in a
+`frontend/.env` file.
+
+## API reference
+
+All routes are prefixed with `/api`. Auth routes marked 🔒 require a
+`Authorization: Bearer <token>` header; 🔒👑 requires an admin role.
+
+| Method | Route | Description |
+|---|---|---|
+| `POST` | `/auth/register` | Create an account |
+| `POST` | `/auth/login` | Log in, get a JWT |
+| `GET` | `/auth/me` 🔒 | Current user profile |
+| `GET` | `/categories` | List categories |
+| `POST` `/PUT` `/DELETE` | `/categories` 🔒👑 | Manage categories |
+| `GET` | `/products` | List products — supports `?category=`, `?q=`, `?minPrice=`, `?maxPrice=`, `?page=`, `?limit=` |
+| `GET` | `/products/:slug` | Product detail with images and size/stock variants |
+| `POST` | `/products` 🔒👑 | Create a product with variants and images |
+| `PUT` | `/products/:id` 🔒👑 | Update a product |
+| `PUT` | `/products/variants/:variantId/stock` 🔒👑 | Update stock for one size |
+| `DELETE` | `/products/:id` 🔒👑 | Soft-delete (`?hard=true` attempts a real delete, rejected if order history exists) |
+| `GET` `/POST` `/PUT` `/DELETE` | `/cart` 🔒 | View/add/update/remove cart items |
+| `POST` | `/orders/checkout` 🔒 | Place an order (the transactional stock-locking logic lives here) |
+| `GET` | `/orders` 🔒 | Your order history |
+| `GET` | `/orders/:id` 🔒 | Order detail |
+| `GET` | `/admin/stats` 🔒👑 | Dashboard numbers + low-stock report |
+| `GET` | `/admin/orders` 🔒👑 | All orders, optional `?status=` filter |
+| `PUT` | `/admin/orders/:id/status` 🔒👑 | Move an order through its state machine |
+| `POST` | `/newsletter` | Subscribe an email |
+| `GET` | `/health` | Liveness + DB connectivity check |
+
+## Testing
+
+```bash
+cd backend
+sudo -u postgres psql -c "CREATE DATABASE iris_store_test OWNER iris_app;"
+cp .env.example .env.test    # then point PGDATABASE at iris_store_test
+cp .env.test .env             # test runner reads .env via dotenv
+npm test
+```
+
+25 tests, run serially (`--test-concurrency=1`) because every test file
+shares one physical test database and a `TRUNCATE` from one file racing
+against fixtures being set up in another produces exactly the kind of
+flaky, hard-to-explain failure you'd expect — this was caught by actually
+running the suite in parallel first and seeing it happen, not guessed at
+upfront. `resetDatabase()` in `tests/helpers.js` refuses to run unless
+`PGDATABASE` contains the string `test`, specifically so a misconfigured
+`.env` can't `TRUNCATE` a real database by accident.
+
+What's actually covered:
+- Auth: registration validation, duplicate emails, generic invalid-credentials messaging, token rejection
+- Cart: stock clamping on add and on update
+- Checkout: empty-cart rejection, server-side price computation, stock decrement + cart clearing, **the concurrent-checkout stock race**
+- Admin: role enforcement, the full legal order-status lifecycle, illegal-transition rejection
+- Products: category/price/search filtering, pagination, non-admin write rejection, soft delete vs. the FK-constraint-blocked hard delete
+
+```bash
+npm run lint     # backend
+cd ../frontend && npm run lint   # frontend
+```
 
 ## Project structure
 
@@ -123,7 +277,7 @@ backend/
     tests/
       helpers.js             -- resetDatabase() / fixture builders, refuses to run against a non-test DB
       auth.test.js
-      checkout.test.js       -- includes the concurrent-checkout stock race test
+      checkout.test.js        -- includes the concurrent-checkout stock race test
       admin.test.js
       products.test.js
 
@@ -144,91 +298,32 @@ frontend/
 docker-compose.yml
 ```
 
-## Setup (without Docker)
+## What's deliberately not built
 
-### 1. Database
+Being upfront about scope boundaries beats quietly faking the parts I
+didn't build:
 
-```bash
-sudo -u postgres psql -c "CREATE USER iris_app WITH PASSWORD 'devpass';"
-sudo -u postgres psql -c "CREATE DATABASE iris_store OWNER iris_app;"
-cd backend
-cp .env.example .env    # edit PGPASSWORD / JWT_SECRET to match what you just created
-npm run migrate           # applies schema.sql
-```
+- **No payment gateway** — checkout is "cash on delivery," there's no
+  Stripe/card flow. Adding one is a real project on its own; wiring up a
+  fake one would be exactly the kind of hollow code I was trying to avoid.
+- **No guest cart / cart merge-on-login** — cart is server-side and
+  requires an account. Most real stores support guest carts; this one
+  doesn't yet.
+- **No image upload** — product images are stored as URLs (seed data uses
+  `picsum.photos` placeholders). A real store needs S3/Cloudinary-style
+  upload handling.
+- **No email sending** (order confirmations, password reset).
+- **Admin product listing reuses the public listing endpoint**, so it only
+  shows active products — there's no "view deactivated products" screen.
+- **No server-side rendering**, so the static content pages
+  (`/pages/:slug`, `/policies/:slug`) get their `<title>` set client-side
+  via `usePageTitle` — fine for this project, not something I'd ship for a
+  page that needs to rank in search.
 
-### 2. Backend
+## Bugs I hit while building this (and what they taught me)
 
-```bash
-cd backend
-npm install
-npm run seed               # creates categories, 5 sample products, and an admin user
-npm run dev                 # http://localhost:4000
-```
-
-Seeded admin login: `admin@iris.test` / `Admin1234!`
-
-### 3. Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev                 # http://localhost:5173
-```
-
-If your backend isn't on `http://localhost:4000`, set `VITE_API_URL` in a
-`frontend/.env` file.
-
-## Testing
-
-```bash
-cd backend
-sudo -u postgres psql -c "CREATE DATABASE iris_store_test OWNER iris_app;"
-cp .env.example .env.test    # then point PGDATABASE at iris_store_test
-cp .env.test .env             # test runner reads .env via dotenv
-npm test
-```
-
-25 tests, run serially (`--test-concurrency=1`) because every test file
-shares one physical test database and a `TRUNCATE` from one file racing
-against fixtures being set up in another produces exactly the kind of
-flaky, hard-to-explain failure you'd expect — this was caught by actually
-running the suite in parallel first and seeing it happen, not guessed at
-upfront. `resetDatabase()` in `tests/helpers.js` refuses to run unless
-`PGDATABASE` contains the string `test`, specifically so a misconfigured
-`.env` can't `TRUNCATE` a real database.
-
-Coverage (via `node --test --experimental-test-coverage`) sits around 70%
-line coverage on `src/`, concentrated on the routes with actual business
-logic (cart, orders, admin) rather than boilerplate.
-
-```bash
-npm run lint     # backend
-cd ../frontend && npm run lint   # frontend
-```
-
-## Trying to break it (things worth actually testing)
-
-- Add a quantity larger than stock to your cart → it clamps to what's
-  available instead of accepting the overshoot.
-- Register with a 5-character password → rejected with a real validation
-  message, not a generic 500.
-- Log in as a non-admin and hit `/admin` → redirected; hit `/api/admin/stats`
-  directly with a customer's token → `403`.
-- As admin, try to mark a `pending` order `delivered` directly → rejected,
-  with the actual list of legal next states in the error message.
-- Place an order, then try to hard-delete one of its product variants →
-  Postgres's foreign key constraint blocks it, and the API returns a 409
-  explaining why, instead of a raw database error.
-- Hit `/api/auth/login` with the wrong password 21 times in a row → the
-  21st request gets `429`, not another `401`.
-- Let your JWT expire (or edit it) and hit any authenticated page → you're
-  logged out automatically with a toast, not left staring at a broken UI.
-
-## Bugs this project actually hit during development
-
-Worth knowing about, because they're the kind of thing worth being able to
-explain if asked, and none of them would have surfaced without actually
-running the code against a real database:
+None of these would have surfaced without actually running the code
+against a real database instead of trusting that it looked right:
 
 1. **`LEAST($3, $4)` inside an `INSERT ... VALUES`** failed with
    `column "quantity" is of type integer but expression is of type text`,
@@ -249,3 +344,18 @@ running the code against a real database:
    was testing against an order that was never created. Both were caught
    by actually reading the failure output rather than assuming a red test
    means the application is broken — sometimes the test is.
+
+## Roadmap
+
+Things I'd build next, roughly in the order I'd actually tackle them:
+
+- [ ] Guest cart with merge-on-login
+- [ ] Real payment integration (Stripe test mode)
+- [ ] Image upload instead of URL-only product images
+- [ ] Email on order placement / status change
+- [ ] Admin view for deactivated products
+- [ ] Deploy a live demo (Render/Railway + Vercel) and link it here
+
+## License
+
+MIT — see [LICENSE](./LICENSE).
