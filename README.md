@@ -1,13 +1,13 @@
 # IRIS
 
-[![CI](https://github.com/YOUR_USERNAME/iris-store/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/iris-store/actions/workflows/ci.yml)
+[![CI](https://github.com/ahmedabbas52233-a11y/iris-ecommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmedabbas52233-a11y/iris-ecommerce/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Node](https://img.shields.io/badge/node-20.x-339933?logo=node.js&logoColor=white)](#tech-stack)
 [![React](https://img.shields.io/badge/react-18.x-61DAFB?logo=react&logoColor=white)](#tech-stack)
 [![PostgreSQL](https://img.shields.io/badge/postgresql-16-4169E1?logo=postgresql&logoColor=white)](#tech-stack)
 
-A full-stack e-commerce storefront — the kind of site a lawn/ready-to-wear
-fashion brand would run — built end to end by me: schema design, API,
+A full-stack e-commerce storefront (the kind of site a lawn/ready-to-wear
+fashion brand would run), built end to end by me: schema design, API,
 transactional checkout logic, admin panel, and the frontend. Own brand
 ("IRIS"), own copy, own product photography stand-ins. I built this to go
 deep on one specific thing that's easy to wave your hands at in a tutorial
@@ -15,10 +15,10 @@ and easy to get subtly wrong in practice: **what actually happens, at the
 database level, when two people try to buy the last unit of something at
 the same time.**
 
-Everything described in this README was actually run — the 25 backend
+Everything described in this README was actually run: the 25 backend
 tests pass against a live Postgres instance, both `npm run lint` commands
 are clean, and the frontend builds. Where something *wasn't* verified (the
-Docker setup — see below), I say so directly instead of implying it was.
+Docker setup, see below), I say so directly instead of implying it was.
 
 ---
 
@@ -44,7 +44,7 @@ Docker setup — see below), I say so directly instead of implying it was.
 ## Why this project exists
 
 Most CRUD-app tutorials stop at "add to cart" and "place order" without
-ever asking what happens when the numbers don't line up — when stock runs
+ever asking what happens when the numbers don't line up, such as when stock runs
 out mid-checkout, when a client tries to submit its own price, when an
 order needs to move through a real lifecycle instead of just `true`/`false`.
 Those are the parts of an e-commerce backend that actually matter and
@@ -58,7 +58,7 @@ not the other way around.
 - Category browsing (Unstitched / Stitched / Ready to Wear / Essentials) with price-range filtering and pagination
 - Full-text-ish product search (`ILIKE`, case-insensitive) with its own results page
 - Product detail with size selection, per-size stock awareness ("only 3 left"), and out-of-stock sizes visibly disabled
-- Server-side cart tied to a real account, not `localStorage` — refresh, log in on another device, it's still there
+- Server-side cart tied to a real account, not `localStorage`: refresh, log in on another device, it's still there
 - Checkout with shipping-address capture, free-shipping threshold, and a real order confirmation page
 - Order history on the account page
 
@@ -109,13 +109,13 @@ an interview, because they're decisions, not defaults:
   to `products`. A product's price changing next season must not rewrite
   history for orders already placed.
 - **Products are soft-deleted (`is_active = false`), not hard-deleted.**
-  `order_items.variant_id` has no `ON DELETE` action on purpose — the
+  `order_items.variant_id` has no `ON DELETE` action on purpose: the
   database itself refuses to let you hard-delete a variant that has order
   history. The API tries a hard delete only if `?hard=true` is passed, and
   a real FK violation from Postgres gets turned into a clean 409 with an
   explanation, not a stack trace.
 - **Order status is a small state machine**, not a free-text field. See
-  `ALLOWED_TRANSITIONS` in `backend/src/routes/admin.routes.js` — you
+  `ALLOWED_TRANSITIONS` in `backend/src/routes/admin.routes.js`: you
   cannot skip from `pending` straight to `delivered`, and you cannot cancel
   something that's already shipped.
 - **Login/register return the same generic "Invalid email or password"**
@@ -128,7 +128,7 @@ an interview, because they're decisions, not defaults:
   separate modules** specifically so the test suite can import a fully
   configured app and drive it with `supertest` without ever binding a port.
 - **The frontend auto-logs-out on any 401** from an authenticated request
-  (not just a failed login) — a token that expires mid-session doesn't leave
+  (not just a failed login): a token that expires mid-session doesn't leave
   the UI stuck showing a "logged in" state against a server that's already
   rejecting it.
 
@@ -149,8 +149,8 @@ Seeded admin login: `admin@iris.test` / `Admin1234!`.
 > carefully (multi-stage builds, healthchecks, a migration entrypoint that's
 > safe to re-run) but I wasn't able to actually pull Docker images or run
 > `docker compose` in the environment I built this in, so I couldn't verify
-> it end-to-end myself. Everything else in this README — the backend, the
-> tests, the frontend build — genuinely was run. Treat the Docker layer as
+> it end-to-end myself. Everything else in this README (the backend, the
+> tests, the frontend build) was genuinely run. Treat the Docker layer as
 > reviewed-but-unverified until you've run it once yourself, and open an
 > issue if something's off.
 
@@ -199,7 +199,7 @@ All routes are prefixed with `/api`. Auth routes marked 🔒 require a
 | `GET` | `/auth/me` 🔒 | Current user profile |
 | `GET` | `/categories` | List categories |
 | `POST` `/PUT` `/DELETE` | `/categories` 🔒👑 | Manage categories |
-| `GET` | `/products` | List products — supports `?category=`, `?q=`, `?minPrice=`, `?maxPrice=`, `?page=`, `?limit=` |
+| `GET` | `/products` | List products: supports `?category=`, `?q=`, `?minPrice=`, `?maxPrice=`, `?page=`, `?limit=` |
 | `GET` | `/products/:slug` | Product detail with images and size/stock variants |
 | `POST` | `/products` 🔒👑 | Create a product with variants and images |
 | `PUT` | `/products/:id` 🔒👑 | Update a product |
@@ -228,7 +228,7 @@ npm test
 25 tests, run serially (`--test-concurrency=1`) because every test file
 shares one physical test database and a `TRUNCATE` from one file racing
 against fixtures being set up in another produces exactly the kind of
-flaky, hard-to-explain failure you'd expect — this was caught by actually
+flaky, hard-to-explain failure you'd expect: this was caught by actually
 running the suite in parallel first and seeing it happen, not guessed at
 upfront. `resetDatabase()` in `tests/helpers.js` refuses to run unless
 `PGDATABASE` contains the string `test`, specifically so a misconfigured
@@ -303,21 +303,21 @@ docker-compose.yml
 Being upfront about scope boundaries beats quietly faking the parts I
 didn't build:
 
-- **No payment gateway** — checkout is "cash on delivery," there's no
+- **No payment gateway**: checkout is "cash on delivery," there's no
   Stripe/card flow. Adding one is a real project on its own; wiring up a
   fake one would be exactly the kind of hollow code I was trying to avoid.
-- **No guest cart / cart merge-on-login** — cart is server-side and
+- **No guest cart / cart merge-on-login**: cart is server-side and
   requires an account. Most real stores support guest carts; this one
   doesn't yet.
-- **No image upload** — product images are stored as URLs (seed data uses
+- **No image upload**: product images are stored as URLs (seed data uses
   `picsum.photos` placeholders). A real store needs S3/Cloudinary-style
   upload handling.
 - **No email sending** (order confirmations, password reset).
 - **Admin product listing reuses the public listing endpoint**, so it only
-  shows active products — there's no "view deactivated products" screen.
+  shows active products: there's no "view deactivated products" screen.
 - **No server-side rendering**, so the static content pages
   (`/pages/:slug`, `/policies/:slug`) get their `<title>` set client-side
-  via `usePageTitle` — fine for this project, not something I'd ship for a
+  via `usePageTitle`: fine for this project, not something I'd ship for a
   page that needs to rank in search.
 
 ## Bugs I hit while building this (and what they taught me)
@@ -331,7 +331,7 @@ against a real database instead of trusting that it looked right:
    inference. Fixed with explicit `::int` casts in
    `backend/src/routes/cart.routes.js`.
 2. **Running the test suite with the default (parallel) test runner
-   concurrency produced random, unrelated-looking failures** — a
+   concurrency produced random, unrelated-looking failures**: a
    `403`-expecting test would get `401`, a `409`-expecting test would get
    `204`. The actual cause was two test files' `beforeEach` hooks
    `TRUNCATE`-ing the same shared test database at the same time, wiping
@@ -343,7 +343,7 @@ against a real database instead of trusting that it looked right:
    made checkout `422` silently, so a later assertion about order history
    was testing against an order that was never created. Both were caught
    by actually reading the failure output rather than assuming a red test
-   means the application is broken — sometimes the test is.
+   means the application is broken: sometimes the test is.
 
 ## Roadmap
 
@@ -358,4 +358,4 @@ Things I'd build next, roughly in the order I'd actually tackle them:
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+MIT: see [LICENSE](./LICENSE).
