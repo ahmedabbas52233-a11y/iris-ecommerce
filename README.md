@@ -1,3 +1,4 @@
+
 # IRIS
 
 [![CI](https://github.com/ahmedabbas52233-a11y/iris-ecommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmedabbas52233-a11y/iris-ecommerce/actions/workflows/ci.yml)
@@ -18,7 +19,7 @@ the same time.**
 Everything described in this README was actually run: the 25 backend
 tests pass against a live Postgres instance, both `npm run lint` commands
 are clean, and the frontend builds. Where something *wasn't* verified (the
-Docker setup, see below), I say so directly instead of implying it was.
+Docker setup, see below), I say so directly instead of implying that it was.
 
 ---
 
@@ -64,7 +65,7 @@ not the other way around.
 
 **Admin**
 - Dashboard: total orders, revenue, pending-order count, low-stock report
-- Product management: create products with multiple size/stock variants and images, edit stock per size inline
+- Product management: create products with multiple size/stock variants and images, edit stock per size inline, view inactive products and reactivate them
 - Order management: move orders through their lifecycle (`pending → processing → shipped → delivered`, or `→ cancelled`), with illegal transitions rejected server-side
 
 **Cutting across both**
@@ -198,17 +199,19 @@ All routes are prefixed with `/api`. Auth routes marked 🔒 require a
 | `POST` | `/auth/login` | Log in, get a JWT |
 | `GET` | `/auth/me` 🔒 | Current user profile |
 | `GET` | `/categories` | List categories |
-| `POST` `/PUT` `/DELETE` | `/categories` 🔒👑 | Manage categories |
+| `POST` `PUT` `DELETE` | `/categories` 🔒👑 | Manage categories |
 | `GET` | `/products` | List products: supports `?category=`, `?q=`, `?minPrice=`, `?maxPrice=`, `?page=`, `?limit=` |
 | `GET` | `/products/:slug` | Product detail with images and size/stock variants |
 | `POST` | `/products` 🔒👑 | Create a product with variants and images |
 | `PUT` | `/products/:id` 🔒👑 | Update a product |
 | `PUT` | `/products/variants/:variantId/stock` 🔒👑 | Update stock for one size |
 | `DELETE` | `/products/:id` 🔒👑 | Soft-delete (`?hard=true` attempts a real delete, rejected if order history exists) |
-| `GET` `/POST` `/PUT` `/DELETE` | `/cart` 🔒 | View/add/update/remove cart items |
+| `GET` `POST` `PUT` `DELETE` | `/cart` 🔒 | View/add/update/remove cart items |
 | `POST` | `/orders/checkout` 🔒 | Place an order (the transactional stock-locking logic lives here) |
 | `GET` | `/orders` 🔒 | Your order history |
 | `GET` | `/orders/:id` 🔒 | Order detail |
+| `GET` | `/admin/products` 🔒👑 | List all products, including inactive products |
+| `PUT` | `/admin/products/:id/reactivate` 🔒👑 | Reactivate an inactive product |
 | `GET` | `/admin/stats` 🔒👑 | Dashboard numbers + low-stock report |
 | `GET` | `/admin/orders` 🔒👑 | All orders, optional `?status=` filter |
 | `PUT` | `/admin/orders/:id/status` 🔒👑 | Move an order through its state machine |
@@ -248,7 +251,7 @@ cd ../frontend && npm run lint   # frontend
 
 ## Project structure
 
-```
+```text
 backend/
   schema.sql            -- CREATE TABLE IF NOT EXISTS everywhere; safe to re-run
   docker-entrypoint.sh   -- migrate -> seed -> start, used by the Docker image
@@ -269,7 +272,7 @@ backend/
       products.routes.js
       cart.routes.js
       orders.routes.js      -- checkout transaction lives here
-      admin.routes.js        -- order state machine + dashboard stats
+      admin.routes.js        -- order state machine + dashboard stats + product reactivation
       newsletter.routes.js
     utils/
       AppError.js
@@ -290,7 +293,7 @@ frontend/
                                   CartDrawer, NewsletterModal, ErrorBoundary, skeletons/
     content/staticPages.js     -- copy for the About/Careers/Policies pages
     pages/                      -- Home, Collection, ProductDetail, Search, Login, Register,
-                                   Account, Checkout, OrderDetail, StaticPage
+                                  Account, Checkout, OrderDetail, StaticPage
     pages/admin/                -- Dashboard, Products, Orders
 
 .github/workflows/ci.yml   -- lints + tests backend (against a real Postgres service
@@ -313,8 +316,6 @@ didn't build:
   `picsum.photos` placeholders). A real store needs S3/Cloudinary-style
   upload handling.
 - **No email sending** (order confirmations, password reset).
-- **Admin product listing reuses the public listing endpoint**, so it only
-  shows active products: there's no "view deactivated products" screen.
 - **No server-side rendering**, so the static content pages
   (`/pages/:slug`, `/policies/:slug`) get their `<title>` set client-side
   via `usePageTitle`: fine for this project, not something I'd ship for a
@@ -353,7 +354,7 @@ Things I'd build next, roughly in the order I'd actually tackle them:
 - [ ] Real payment integration (Stripe test mode)
 - [ ] Image upload instead of URL-only product images
 - [ ] Email on order placement / status change
-- [ ] Admin view for deactivated products
+- [x] Admin view for deactivated products with reactivation support
 - [ ] Deploy a live demo (Render/Railway + Vercel) and link it here
 
 ## Contributing
