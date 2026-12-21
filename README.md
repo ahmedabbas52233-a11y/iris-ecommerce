@@ -1,4 +1,4 @@
-﻿# IRIS
+# IRIS
 
 [![CI](https://github.com/ahmedabbas52233-a11y/iris-ecommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmedabbas52233-a11y/iris-ecommerce/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -65,7 +65,7 @@ not the other way around.
 **Admin**
 - Dashboard: total orders, revenue, pending-order count, low-stock report
 - Product management: create products with multiple size/stock variants and images, edit stock per size inline, view inactive products and reactivate them
-- Order management: move orders through their lifecycle (`pending â†’ processing â†’ shipped â†’ delivered`, or `â†’ cancelled`), with illegal transitions rejected server-side
+- Order management: move orders through their lifecycle (`pending → processing → shipped → delivered`, or `→ cancelled`), with illegal transitions rejected server-side
 
 **Cutting across both**
 - JWT auth with role-based access (customer/admin)
@@ -189,31 +189,31 @@ If your backend isn't on `http://localhost:4000`, set `VITE_API_URL` in a
 
 ## API reference
 
-All routes are prefixed with `/api`. Auth routes marked ðŸ”’ require a
-`Authorization: Bearer <token>` header; ðŸ”’ðŸ‘‘ requires an admin role.
+All routes are prefixed with `/api`. Auth routes marked 🔒 require a
+`Authorization: Bearer <token>` header; 🔒👑 requires an admin role.
 
 | Method | Route | Description |
 |---|---|---|
 | `POST` | `/auth/register` | Create an account |
 | `POST` | `/auth/login` | Log in, get a JWT |
-| `GET` | `/auth/me` ðŸ”’ | Current user profile |
+| `GET` | `/auth/me` 🔒 | Current user profile |
 | `GET` | `/categories` | List categories |
-| `POST` `PUT` `DELETE` | `/categories` ðŸ”’ðŸ‘‘ | Manage categories |
+| `POST` `/PUT` `/DELETE` | `/categories` 🔒👑 | Manage categories |
 | `GET` | `/products` | List products: supports `?category=`, `?q=`, `?minPrice=`, `?maxPrice=`, `?page=`, `?limit=` |
 | `GET` | `/products/:slug` | Product detail with images and size/stock variants |
-| `POST` | `/products` ðŸ”’ðŸ‘‘ | Create a product with variants and images |
-| `PUT` | `/products/:id` ðŸ”’ðŸ‘‘ | Update a product |
-| `PUT` | `/products/variants/:variantId/stock` ðŸ”’ðŸ‘‘ | Update stock for one size |
-| `DELETE` | `/products/:id` ðŸ”’ðŸ‘‘ | Soft-delete (`?hard=true` attempts a real delete, rejected if order history exists) |
-| `GET` `POST` `PUT` `DELETE` | `/cart` ðŸ”’ | View/add/update/remove cart items |
-| `POST` | `/orders/checkout` ðŸ”’ | Place an order (the transactional stock-locking logic lives here) |
-| `GET` | `/orders` ðŸ”’ | Your order history |
-| `GET` | `/orders/:id` ðŸ”’ | Order detail |
-| `GET` | `/admin/products` ðŸ”’ðŸ‘‘ | List all products, including inactive products |
-| `PUT` | `/admin/products/:id/reactivate` ðŸ”’ðŸ‘‘ | Reactivate an inactive product |
-| `GET` | `/admin/stats` ðŸ”’ðŸ‘‘ | Dashboard numbers + low-stock report |
-| `GET` | `/admin/orders` ðŸ”’ðŸ‘‘ | All orders, optional `?status=` filter |
-| `PUT` | `/admin/orders/:id/status` ðŸ”’ðŸ‘‘ | Move an order through its state machine |
+| `POST` | `/products` 🔒👑 | Create a product with variants and images |
+| `PUT` | `/products/:id` 🔒👑 | Update a product |
+| `PUT` | `/products/variants/:variantId/stock` 🔒👑 | Update stock for one size |
+| `DELETE` | `/products/:id` 🔒👑 | Soft-delete (`?hard=true` attempts a real delete, rejected if order history exists) |
+| `GET` `/POST` `/PUT` `/DELETE` | `/cart` 🔒 | View/add/update/remove cart items |
+| `POST` | `/orders/checkout` 🔒 | Place an order (the transactional stock-locking logic lives here) |
+| `GET` | `/orders` 🔒 | Your order history |
+| `GET` | `/orders/:id` 🔒 | Order detail |
+| `GET` | `/admin/products` 🔒👑 | List all products, including inactive products |
+| `PUT` | `/admin/products/:id/reactivate` 🔒👑 | Reactivate an inactive product |
+| `GET` | `/admin/stats` 🔒👑 | Dashboard numbers + low-stock report |
+| `GET` | `/admin/orders` 🔒👑 | All orders, optional `?status=` filter |
+| `PUT` | `/admin/orders/:id/status` 🔒👑 | Move an order through its state machine |
 | `POST` | `/newsletter` | Subscribe an email |
 | `GET` | `/health` | Liveness + DB connectivity check |
 
