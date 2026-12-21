@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { AppError } from '../utils/AppError.js';
