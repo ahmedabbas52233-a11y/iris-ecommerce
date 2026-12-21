@@ -64,7 +64,7 @@ not the other way around.
 
 **Admin**
 - Dashboard: total orders, revenue, pending-order count, low-stock report
-- Product management: create products with multiple size/stock variants and images, edit stock per size inline
+- Product management: create products with multiple size/stock variants and images, edit stock per size inline, view inactive products and reactivate them
 - Order management: move orders through their lifecycle (`pending → processing → shipped → delivered`, or `→ cancelled`), with illegal transitions rejected server-side
 
 **Cutting across both**
@@ -209,6 +209,8 @@ All routes are prefixed with `/api`. Auth routes marked 🔒 require a
 | `POST` | `/orders/checkout` 🔒 | Place an order (the transactional stock-locking logic lives here) |
 | `GET` | `/orders` 🔒 | Your order history |
 | `GET` | `/orders/:id` 🔒 | Order detail |
+| `GET` | `/admin/products` 🔒👑 | List all products, including inactive products |
+| `PUT` | `/admin/products/:id/reactivate` 🔒👑 | Reactivate an inactive product |
 | `GET` | `/admin/stats` 🔒👑 | Dashboard numbers + low-stock report |
 | `GET` | `/admin/orders` 🔒👑 | All orders, optional `?status=` filter |
 | `PUT` | `/admin/orders/:id/status` 🔒👑 | Move an order through its state machine |
@@ -269,7 +271,7 @@ backend/
       products.routes.js
       cart.routes.js
       orders.routes.js      -- checkout transaction lives here
-      admin.routes.js        -- order state machine + dashboard stats
+      admin.routes.js        -- order state machine + dashboard stats + product reactivation
       newsletter.routes.js
     utils/
       AppError.js
@@ -313,8 +315,6 @@ didn't build:
   `picsum.photos` placeholders). A real store needs S3/Cloudinary-style
   upload handling.
 - **No email sending** (order confirmations, password reset).
-- **Admin product listing reuses the public listing endpoint**, so it only
-  shows active products: there's no "view deactivated products" screen.
 - **No server-side rendering**, so the static content pages
   (`/pages/:slug`, `/policies/:slug`) get their `<title>` set client-side
   via `usePageTitle`: fine for this project, not something I'd ship for a
@@ -353,7 +353,7 @@ Things I'd build next, roughly in the order I'd actually tackle them:
 - [ ] Real payment integration (Stripe test mode)
 - [ ] Image upload instead of URL-only product images
 - [ ] Email on order placement / status change
-- [ ] Admin view for deactivated products
+- [x] Admin view for deactivated products with reactivation support
 - [ ] Deploy a live demo (Render/Railway + Vercel) and link it here
 
 ## Contributing

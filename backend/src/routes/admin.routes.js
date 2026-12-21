@@ -6,6 +6,55 @@ import { requireAuth, requireAdmin } from '../middleware/auth.js';
 const router = Router();
 router.use(requireAuth, requireAdmin);
 
+// Admin: list all products, including inactive products.
+router.get('/products', async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT p.id, p.name, p.slug, p.price_cents, p.is_active,
+              c.name AS category_name, c.slug AS category_slug,
+              (SELECT url FROM product_images pi
+               WHERE pi.product_id = p.id
+               ORDER BY pi.position ASC LIMIT 1) AS image_url,
+              EXISTS (
+                SELECT 1 FROM product_variants v
+                WHERE v.product_id = p.id AND v.stock_quantity > 0
+              ) AS in_stock
+       FROM products p
+       LEFT JOIN categories c ON c.id = p.category_id
+       ORDER BY p.created_at DESC`
+    );
+
+    res.json({ products: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Admin: reactivate an inactive product.
+router.put('/products/:id/reactivate', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new AppError('Invalid product ID.', 400);
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE products
+       SET is_active = true
+       WHERE id = $1
+       RETURNING *`,
+      [id]
+    );
+
+    if (!rows[0]) throw new AppError('Product not found.', 404);
+
+    res.json({ product: rows[0] });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Only these transitions are legal. This is a real order lifecycle, not a
 // free-form status field -- you cannot un-ship an order, and you cannot
 // cancel one that has already shipped.
