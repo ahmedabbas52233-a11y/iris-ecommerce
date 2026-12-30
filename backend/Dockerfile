@@ -10,7 +10,10 @@ COPY schema.sql ./
 COPY src ./src
 COPY docker-entrypoint.sh ./
 
-RUN chmod +x docker-entrypoint.sh && \
+# Strip Windows line endings in case the repo was cloned on Windows with
+# core.autocrlf, otherwise the script fails with "no such file or directory".
+RUN sed -i 's/\r$//' docker-entrypoint.sh && \
+    chmod +x docker-entrypoint.sh && \
     addgroup -S iris && adduser -S iris -G iris && \
     chown -R iris:iris /app
 USER iris
