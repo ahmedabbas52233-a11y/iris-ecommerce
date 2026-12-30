@@ -6,19 +6,15 @@
 [![React](https://img.shields.io/badge/react-18.x-61DAFB?logo=react&logoColor=white)](#tech-stack)
 [![PostgreSQL](https://img.shields.io/badge/postgresql-16-4169E1?logo=postgresql&logoColor=white)](#tech-stack)
 
-A full-stack e-commerce storefront (the kind of site a lawn/ready-to-wear
-fashion brand would run), built end to end by me: schema design, API,
-transactional checkout logic, admin panel, and the frontend. Own brand
-("IRIS"), own copy, own product photography stand-ins. I built this to go
-deep on one specific thing that's easy to wave your hands at in a tutorial
-and easy to get subtly wrong in practice: **what actually happens, at the
-database level, when two people try to buy the last unit of something at
-the same time.**
+An e-commerce store for a made-up lawn and ready-to-wear clothing brand,
+"IRIS". I built all of it: the database schema, the API, checkout, the
+admin panel and the React front end. The main thing I wanted to get right
+is **what happens in the database when two people try to buy the last unit
+of something at the same time.**
 
-Everything described in this README was actually run: the 25 backend
-tests pass against a live Postgres instance, both `npm run lint` commands
-are clean, and the frontend builds. Where something *wasn't* verified (the
-Docker setup, see below), I say so directly instead of implying it was.
+The 29 backend tests pass against a real Postgres database, both
+`npm run lint` commands are clean, and the front end builds. The Docker
+setup has not been run end to end yet (see below).
 
 ---
 
@@ -43,14 +39,11 @@ Docker setup, see below), I say so directly instead of implying it was.
 
 ## Why this project exists
 
-Most CRUD-app tutorials stop at "add to cart" and "place order" without
-ever asking what happens when the numbers don't line up, such as when stock runs
-out mid-checkout, when a client tries to submit its own price, when an
-order needs to move through a real lifecycle instead of just `true`/`false`.
-Those are the parts of an e-commerce backend that actually matter and
-actually break in production, so those are the parts I spent the most time
-on here. The frontend exists to give that backend a real UI to sit behind,
-not the other way around.
+Most shop tutorials stop at "add to cart" and "place order". They skip
+what happens when stock runs out during checkout, when a client sends its
+own price, or when an order has to move through several statuses. Those are
+the parts that break in real shops, so I spent most of my time on them. The
+front end is there to give that backend a usable UI.
 
 ## Features
 
@@ -89,8 +82,7 @@ not the other way around.
 
 ## Architecture & design decisions
 
-These are the parts of this codebase I'd actually want to talk through in
-an interview, because they're decisions, not defaults:
+The main design choices:
 
 - **Stock lives on the variant, not the product.** "In stock" is a
   per-size fact. `product_variants.stock_quantity` is the single source of
@@ -122,8 +114,8 @@ an interview, because they're decisions, not defaults:
   whether the account doesn't exist or the password is wrong, so the API
   doesn't leak which accounts exist.
 - **Auth endpoints are rate-limited separately and more strictly** than the
-  rest of the API (20 requests / 15 min vs. 300), specifically to blunt
-  password-guessing scripts rather than legitimate browsing traffic.
+  rest of the API (20 requests / 15 min vs. 300), to slow down
+  password-guessing scripts without affecting normal browsing.
 - **The Express app (`app.js`) and the process bootstrap (`server.js`) are
   separate modules** specifically so the test suite can import a fully
   configured app and drive it with `supertest` without ever binding a port.
@@ -145,14 +137,11 @@ on the backend container's first boot, and serves the frontend on
 **http://localhost:5173** (backend API on **http://localhost:4000**).
 Seeded admin login: `admin@iris.test` / `Admin1234!`.
 
-> **Honest caveat:** the Docker/Compose setup was written and reviewed
-> carefully (multi-stage builds, healthchecks, a migration entrypoint that's
-> safe to re-run) but I wasn't able to actually pull Docker images or run
-> `docker compose` in the environment I built this in, so I couldn't verify
-> it end-to-end myself. Everything else in this README (the backend, the
-> tests, the frontend build) was genuinely run. Treat the Docker layer as
-> reviewed-but-unverified until you've run it once yourself, and open an
-> issue if something's off.
+> **Note:** the Docker setup (multi-stage builds, health checks and a
+> migration step that is safe to re-run) has not been run end to end yet,
+> because Docker wasn't available where I built this. The backend, tests and
+> front end build have all been run. If the Docker setup fails for you,
+> please open an issue.
 
 ### Option B: manual setup
 
@@ -227,16 +216,14 @@ cp .env.test .env             # test runner reads .env via dotenv
 npm test
 ```
 
-25 tests, run serially (`--test-concurrency=1`) because every test file
+29 tests, run one file at a time (`--test-concurrency=1`) because every test file
 shares one physical test database and a `TRUNCATE` from one file racing
-against fixtures being set up in another produces exactly the kind of
-flaky, hard-to-explain failure you'd expect: this was caught by actually
-running the suite in parallel first and seeing it happen, not guessed at
-upfront. `resetDatabase()` in `tests/helpers.js` refuses to run unless
+against fixtures being set up in another causes random failures. I found this by
+running the suite in parallel first. `resetDatabase()` in `tests/helpers.js` refuses to run unless
 `PGDATABASE` contains the string `test`, specifically so a misconfigured
 `.env` can't `TRUNCATE` a real database by accident.
 
-What's actually covered:
+What the tests cover:
 - Auth: registration validation, duplicate emails, generic invalid-credentials messaging, token rejection
 - Cart: stock clamping on add and on update
 - Checkout: empty-cart rejection, server-side price computation, stock decrement + cart clearing, **the concurrent-checkout stock race**
@@ -302,12 +289,11 @@ docker-compose.yml
 
 ## What's deliberately not built
 
-Being upfront about scope boundaries beats quietly faking the parts I
-didn't build:
+These are left out on purpose:
 
 - **No payment gateway**: checkout is "cash on delivery," there's no
-  Stripe/card flow. Adding one is a real project on its own; wiring up a
-  fake one would be exactly the kind of hollow code I was trying to avoid.
+  Stripe/card flow. Adding one is a project of its own, and I
+  didn't want to add a fake one.
 - **No guest cart / cart merge-on-login**: cart is server-side and
   requires an account. Most real stores support guest carts; this one
   doesn't yet.
@@ -322,8 +308,7 @@ didn't build:
 
 ## Bugs I hit while building this (and what they taught me)
 
-None of these would have surfaced without actually running the code
-against a real database instead of trusting that it looked right:
+All of these only showed up when I ran the code against a real database:
 
 1. **`LEAST($3, $4)` inside an `INSERT ... VALUES`** failed with
    `column "quantity" is of type integer but expression is of type text`,
@@ -342,12 +327,12 @@ against a real database instead of trusting that it looked right:
    characters, and one used a 1-character `fullName` at checkout, which
    made checkout `422` silently, so a later assertion about order history
    was testing against an order that was never created. Both were caught
-   by actually reading the failure output rather than assuming a red test
-   means the application is broken: sometimes the test is.
+   by reading the failure output instead of assuming a red test means the
+   app is broken. Sometimes the test is wrong.
 
 ## Roadmap
 
-Things I'd build next, roughly in the order I'd actually tackle them:
+What I'd build next, roughly in order:
 
 - [ ] Guest cart with merge-on-login
 - [ ] Real payment integration (Stripe test mode)
