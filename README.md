@@ -13,8 +13,8 @@ is **what happens in the database when two people try to buy the last unit
 of something at the same time.**
 
 The 29 backend tests pass against a real Postgres database, both
-`npm run lint` commands are clean, and the front end builds. The Docker
-setup has not been run end to end yet (see below).
+`npm run lint` commands are clean, the front end builds, and the Docker
+setup runs the full stack (see below).
 
 ---
 
@@ -137,11 +137,14 @@ on the backend container's first boot, and serves the frontend on
 **http://localhost:5173** (backend API on **http://localhost:4000**).
 Seeded admin login: `admin@iris.test` / `Admin1234!`.
 
-> **Note:** the Docker setup (multi-stage builds, health checks and a
-> migration step that is safe to re-run) has not been run end to end yet,
-> because Docker wasn't available where I built this. The backend, tests and
-> front end build have all been run. If the Docker setup fails for you,
-> please open an issue.
+Tested with Docker Desktop on Windows (WSL 2): the database starts and
+passes its health check, the backend runs migrations and the seed, and you
+can sign in, browse products and add to cart at http://localhost:5173.
+
+> **On Windows:** if you already run PostgreSQL locally, stop it first or
+> port 5432 will clash. The backend image strips Windows line endings from
+> its start script, and `.gitattributes` keeps them out of the repo, so a
+> Windows clone starts without changes.
 
 ### Option B: manual setup
 
